@@ -57,7 +57,10 @@ export class HideNPCNames {
 
         const messages = game.messages.contents.filter(m => m.logged &&
             (m.speaker?.[isToken ? "token" : "actor"] === entity.id ||
-            Utils.getMessageTargets(m).some(t => (fromUuidSync(t)?.actor ?? fromUuidSync(t))?.id === entity.id)));
+            Utils.getMessageTargets(m).some(t => {
+                const doc = fromUuidSync(t);
+                return t.split(".").includes(entity.id) || (doc?.actor ?? doc)?.id === entity.id;
+            })));
         for (const message of messages) {
             ui.chat.updateMessage(message);
 
@@ -283,30 +286,42 @@ export class HideNPCNames {
             let targetIds = Utils.getMessageTargets(message);
             for (let targetId of targetIds) {
                 const targetActor = await Utils.getActorFromUuid(targetId);
-                if (targetActor && !targetActor.hasPlayerOwner) {
-                    HideNPCNames.updateChatMessage(message, html, targetActor, targetActor.name);
-                }
+                HideNPCNames.replaceChatMessageActorNames(message, html, targetActor);
             }
         } else if (game.system.id === "CoC7") {
             for (const targetId of Utils.getMessageTargets(message)) {
                 const targetActor = await Utils.getActorFromUuid(targetId);
-                if (targetActor && !targetActor.isOwner && HideNPCNames.shouldReplaceName(targetActor)) {
-                    HideNPCNames.updateChatMessage(message, html, targetActor, targetActor.name);
+                if (targetActor && !targetActor.isOwner) {
+                    HideNPCNames.replaceChatMessageActorNames(message, html, targetActor);
                 }
             }
 
             const actorElements = html.querySelectorAll("[data-actor-uuid]");
             for (const actorElement of actorElements) {
                 const actor = await Utils.getActorFromUuid(actorElement.dataset.actorUuid);
-                if (actor && !actor.hasPlayerOwner) {
-                    HideNPCNames.updateChatMessage(message, html, actor, actor.name);
-                }
+                HideNPCNames.replaceChatMessageActorNames(message, html, actor);
             }
         }
 
         if (!speakerName || !speakerActor || speakerActor.hasPlayerOwner) return;
 
         HideNPCNames.updateChatMessage(message, html, speakerActor, speakerName);
+    }
+
+    /**
+     * Replaces every name a hidden actor may appear under on a card
+     * @param {*} message
+     * @param {*} html
+     * @param {*} actor
+     */
+    static replaceChatMessageActorNames(message, html, actor) {
+        if (!HideNPCNames.shouldReplaceName(actor)) return;
+
+        //Token name first then the actor name
+        const names = new Set([actor.token?.__name, actor.name].filter(Boolean));
+        for (const name of names) {
+            HideNPCNames.updateChatMessage(message, html, actor, name);
+        }
     }
 
     /**
@@ -317,6 +332,11 @@ export class HideNPCNames {
      */
     static updateChatMessage(message, html, actor, name) {
         const replacementInfo = HideNPCNames.getReplacementInfo(actor, name);
+        if (!replacementInfo.shouldReplace) {
+            Hooks.callAll("hideNPCNamesChatMessageUpdated", message, html);
+            return;
+        }
+
         const nameToUse = replacementInfo.shouldReplace ? replacementInfo.replacementName : replacementInfo.displayName;
 
         const hideParts = Utils.getSetting(SETTING_KEYS.hideParts);
@@ -338,7 +358,8 @@ export class HideNPCNames {
         matchString = matchString ?? Utils.escapeRegExp(name);
 
         // Escape regex in the match to ensure it is parsed correctly
-        const regex = `(${matchString})(?=\\s|[\\W]|s\\W|'s\\W|$)`;
+        // Never match a name that is followed by a number, as that belongs to a different (or longer) token name
+        const regex = `(${matchString})(?!\\s\\(\\d+\\))(?=\\s|[\\W]|s\\W|'s\\W|$)`;
         const pattern = new RegExp(regex, "gim");
 
         // Do a replacement on the document

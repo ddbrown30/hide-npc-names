@@ -156,7 +156,7 @@ export class Utils {
     /**
      * Gets all the targets from a message based on the system
      * @param {*} message
-     * @returns {Array<{uuid: String, name: String}>} unique targets, using the name as written on the card
+     * @returns {Array<String>} unique target UUIDs
      */
     static getMessageTargets(message) {
         let targetIds = [];
@@ -167,7 +167,7 @@ export class Utils {
                 targetIds = message.flags.swade.targets.map(t => t.uuid);
             }
         } else if (game.system.id === "CoC7") {
-            const load = message.flags?.CoC7?.load;
+            const load = message.flags?.CoC7?.load ?? {};
             targetIds = [
                 ...(load.targets ?? []).map(t => t.uuid),
                 ...[...(load.shots ?? []), ...(load.damage ?? [])].map(t => t.targetUuid)
@@ -177,6 +177,6 @@ export class Utils {
                 targetIds.push(load.targetUuid);
             }
         }
-        return targetIds;
+        return [...new Set(targetIds.filter(Boolean))];
     }
 }
