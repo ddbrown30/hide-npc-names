@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.3
+* Fixed replacement so that it doesn't treat the numbers as a separate term to replace
+
 ## 1.4.2
 
 * Fixed an error when an unlinked token's actor is deleted
