@@ -116,7 +116,7 @@ export class Utils {
             let len = arr.length - i;
             for ( let p=0; p<=i; p++ ) {
                 let part = arr.slice(p, p+len);
-                if (part.length === 1 && rejectTerms.includes(part[0])) {
+                if (part.length === 1 && (rejectTerms.includes(part[0]) || /^\(?\d+\)?$/.test(part[0]))) {
                     continue;
                 }
                 terms.push(part.join(" "));
