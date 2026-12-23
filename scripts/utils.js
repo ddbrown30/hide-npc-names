@@ -152,4 +152,31 @@ export class Utils {
         const actor = await fromUuid(uuid);
         return actor instanceof Actor ? actor : actor instanceof foundry.canvas.placeables.Token || actor instanceof TokenDocument ? actor.actor : null;
     }
+
+    /**
+     * Gets all the targets from a message based on the system
+     * @param {*} message
+     * @returns {Array<{uuid: String, name: String}>} unique targets, using the name as written on the card
+     */
+    static getMessageTargets(message) {
+        let targetIds = [];
+        if (game.system.id === "swade") {
+            if (message.flags["betterrolls-swade2"]) {
+                targetIds = message.flags["betterrolls-swade2"].br_data.target_ids;
+            } else if (message.flags.swade?.targets) {
+                targetIds = message.flags.swade.targets.map(t => t.uuid);
+            }
+        } else if (game.system.id === "CoC7") {
+            const load = message.flags?.CoC7?.load;
+            targetIds = [
+                ...(load.targets ?? []).map(t => t.uuid),
+                ...[...(load.shots ?? []), ...(load.damage ?? [])].map(t => t.targetUuid)
+            ];
+
+            if (load.targetUuid) {
+                targetIds.push(load.targetUuid);
+            }
+        }
+        return targetIds;
+    }
 }

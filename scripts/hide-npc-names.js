@@ -55,7 +55,9 @@ export class HideNPCNames {
     static updateEntityMessages(entity) {
         const isToken = entity instanceof foundry.canvas.placeables.Token || entity instanceof TokenDocument;
 
-        const messages = game.messages.contents.filter(m => m.logged && m.speaker?.[isToken ? "token" : "actor"] === entity.id);
+        const messages = game.messages.contents.filter(m => m.logged &&
+            (m.speaker?.[isToken ? "token" : "actor"] === entity.id ||
+            Utils.getMessageTargets(m).some(t => (fromUuidSync(t)?.actor ?? fromUuidSync(t))?.id === entity.id)));
         for (const message of messages) {
             ui.chat.updateMessage(message);
 
@@ -278,13 +280,7 @@ export class HideNPCNames {
 
         //System specific handling of actors on cards
         if (game.system.id === "swade") {
-            let targetIds = [];
-            if (message.flags["betterrolls-swade2"]) {
-                targetIds = message.flags["betterrolls-swade2"].br_data.target_ids;
-            } else if (message.flags.swade?.targets) {
-                targetIds = message.flags.swade.targets.map(t => t.uuid);
-            }
-
+            let targetIds = Utils.getMessageTargets(message);
             for (let targetId of targetIds) {
                 const targetActor = await Utils.getActorFromUuid(targetId);
                 if (targetActor && !targetActor.hasPlayerOwner) {
@@ -292,6 +288,13 @@ export class HideNPCNames {
                 }
             }
         } else if (game.system.id === "CoC7") {
+            for (const targetId of Utils.getMessageTargets(message)) {
+                const targetActor = await Utils.getActorFromUuid(targetId);
+                if (targetActor && !targetActor.isOwner && HideNPCNames.shouldReplaceName(targetActor)) {
+                    HideNPCNames.updateChatMessage(message, html, targetActor, targetActor.name);
+                }
+            }
+
             const actorElements = html.querySelectorAll("[data-actor-uuid]");
             for (const actorElement of actorElements) {
                 const actor = await Utils.getActorFromUuid(actorElement.dataset.actorUuid);
