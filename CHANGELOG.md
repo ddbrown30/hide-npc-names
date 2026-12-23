@@ -2,6 +2,7 @@
 
 ## 1.4.3
 * Fixed replacement so that it doesn't treat the numbers as a separate term to replace
+* Improved target handling in swade and CoC
 
 ## 1.4.2
 
