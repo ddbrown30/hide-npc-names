@@ -3,6 +3,7 @@
 ## 1.4.3
 * Fixed replacement so that it doesn't treat the numbers as a separate term to replace
 * Improved target handling in swade and CoC
+* Fixed replacement when the token name is different than the actor
 
 ## 1.4.2
 
