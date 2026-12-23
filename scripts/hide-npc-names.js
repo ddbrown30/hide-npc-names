@@ -337,7 +337,7 @@ export class HideNPCNames {
             return;
         }
 
-        const nameToUse = replacementInfo.shouldReplace ? replacementInfo.replacementName : replacementInfo.displayName;
+        const nameToUse = replacementInfo.replacementName;
 
         const hideParts = Utils.getSetting(SETTING_KEYS.hideParts);
         let matchString = null;
